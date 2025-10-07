@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1>Modifier le vin "{{ vin.nom }}"</h1>
+<form method="POST">
+    {{ form.hidden_tag() }}
+    <p>{{ form.nom.label }} {{ form.nom() }}</p>
+    <p>{{ form.annee.label }} {{ form.annee() }}</p>
+    <p>{{ form.region.label }} {{ form.region() }}</p>
+    <p>{{ form.submit() }}</p>
+</form>
+{% endblock %}

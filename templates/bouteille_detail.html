@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Détails Bouteille{% endblock %}
+{% block content %}
+<h2>{{ bouteille['nom'] }} ({{ bouteille['annee'] }})</h2>
+<p><strong>Domaine :</strong> {{ bouteille['domaine'] }}</p>
+<p><strong>Type :</strong> {{ bouteille['type'] }}</p>
+<p><strong>Région :</strong> {{ bouteille['region'] }}</p>
+<p><strong>Commentaires :</strong> {{ bouteille['commentaires'] }}</p>
+<p><strong>Note personnelle :</strong> {{ bouteille['note_personnelle'] }}/20</p>
+<p><strong>Prix :</strong> {{ bouteille['prix'] }} €</p>
+<a href="{{ url_for('cave') }}">⬅ Retour à la cave</a>
+{% endblock %}

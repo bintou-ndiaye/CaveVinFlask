@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Ajouter un vin{% endblock %}
+{% block content %}
+<h2>Ajouter un vin</h2>
+<form method="POST">
+    {{ form.hidden_tag() }}
+    {{ form.nom.label }} {{ form.nom() }}<br>
+    {{ form.annee.label }} {{ form.annee() }}<br>
+    {{ form.region.label }} {{ form.region() }}<br>
+    <button type="submit">Ajouter</button>
+</form>
+{% endblock %}

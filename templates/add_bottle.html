@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+
+{% block title %}Ajouter une Bouteille{% endblock %}
+
+{% block content %}
+
+<div class="flex justify-center items-start min-h-screen bg-gray-50 p-4 sm:p-6">
+<div class="w-full max-w-4xl bg-white p-6 sm:p-10 rounded-xl shadow-2xl">
+<h1 class="text-3xl font-extrabold text-wine-800 mb-6 border-b-4 border-wine-500 pb-2">Ajouter un Lot de Bouteilles</h1>
+<p class="text-gray-600 mb-8">Renseignez les informations génériques du vin (Type) et les détails de votre lot (Exemplaire).</p>
+
+    <!-- Messages Flash -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="space-y-3 mb-6">
+                {% for category, message in messages %}
+                    <div class="p-4 rounded-lg text-sm {% if category == 'success' %}bg-green-100 text-green-800{% elif category == 'danger' %}bg-red-100 text-red-800{% else %}bg-blue-100 text-blue-800{% endif %} shadow-md">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <form method="POST" action="{{ url_for('add_bottle') }}" class="space-y-6">
+
+        <!-- Section Type de Vin (Informations génériques) -->
+        <fieldset class="border border-gray-300 p-6 rounded-lg shadow-inner bg-gray-50">
+            <legend class="text-xl font-bold text-wine-700 px-2">Informations du Vin (Type)</legend>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-4">
+                <div>
+                    <label for="domaine" class="block text-sm font-medium text-gray-700">Domaine Viticole *</label>
+                    <input type="text" id="domaine" name="domaine" required class="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-wine-500 focus:border-wine-500">
+                </div>
+                <div>
+                    <label for="nom_vin" class="block text-sm font-medium text-gray-700">Nom du Vin *</label>
+                    <input type="text" id="nom_vin" name="nom_vin" required class="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-wine-500 focus:border-wine-500">
+                </div>
+                <div>
+                    <label for="type_vin" class="block text-sm font-medium text-gray-700">Type de Vin *</label>
+                    <select id="type_vin" name="type_vin" required class="mt-1 block w-full pl-3 pr-10 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-wine-500 focus:border-wine-500 sm:text-sm">
+                        <option value="Rouge">Vin Rouge</option>
+                        <option value="Blanc">Vin Blanc</option>
+                        <option value="Rosé">Vin Rosé</option>
+                        <option value="Mousseux">Vin Mousseux/Champagne</option>
+                        <option value="Autre">Autre</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="annee" class="block text-sm font-medium text-gray-700">Année (Millésime)</label>
+                    <input type="number" id="annee" name="annee" min="1900" max="{{ current_year }}" placeholder="Ex: 2018" class="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-wine-500 focus:border-wine-500">
+                </div>
+                <div class="md:col-span-2">
+                    <label for="region" class="block text-sm font-medium text-gray-700">Région/Appellation</label>
+                    <input type="text" id="region" name="region" placeholder="Ex: Bordeaux, Bourgogne, Vallée du Rhône" class="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-wine-500 focus:border-wine-500">
+                </div>
+            </div>
+        </fieldset>
+
+        <!-- Section Lot et Localisation (Informations Exemplaire) -->
+        <fieldset class="border border-gray-300 p-6 rounded-lg shadow-inner bg-gray-50">
+            <legend class="text-xl font-bold text-wine-700 px-2">Détails du Lot (Exemplaire)</legend>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mt-4">
+                <div>
+                    <label for="quantite" class="block text-sm font-medium text-gray-700">Quantité ajoutée *</label>
+                    <input type="number" id="quantite" name="quantite" min="1" required value="1" class="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-wine-500 focus:border-wine-500">
+                </div>
+                
+                <!-- CORRECTION CRITIQUE : BOUCLE POUR AFFICHER LES ÉTAGÈRES -->
+                <div>
+                    <label for="etagere_id" class="block text-sm font-medium text-gray-700">Étagère de destination *</label>
+                    <select id="etagere_id" name="etagere_id" required class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 rounded-md shadow-sm focus:ring-wine-500 focus:border-wine-500 sm:text-sm">
+                        <!-- Assurez-vous que la variable 'shelves' est passée depuis app.py -->
+                        {% if shelves %}
+                            {% for shelf in shelves %}
+                                <option value="{{ shelf.id }}">
+                                    {{ shelf.name }} ({{ shelf.get_current_capacity() }} / {{ shelf.capacite_max }})
+                                </option>
+                            {% endfor %}
+                        {% else %}
+                            <option value="">Aucune étagère trouvée</option>
+                        {% endif %}
+                    </select>
+                </div>
+                <!-- Fin de la correction -->
+
+                <div>
+                    <label for="prix_unitaire" class="block text-sm font-medium text-gray-700">Prix unitaire (€)</label>
+                    <input type="number" step="0.01" id="prix_unitaire" name="prix_unitaire" placeholder="Ex: 15.50" class="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-wine-500 focus:border-wine-500">
+                </div>
+            </div>
+            
+            <div class="mt-6 grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <label for="note_perso" class="block text-sm font-medium text-gray-700">Note personnelle (0-20)</label>
+                    <input type="number" step="0.5" min="0" max="20" id="note_perso" name="note_perso" placeholder="Ex: 15.5" class="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-wine-500 focus:border-wine-500">
+                </div>
+                <div class="md:col-span-2">
+                    <label for="commentaires_perso" class="block text-sm font-medium text-gray-700">Commentaires personnels (visible par la communauté)</label>
+                    <textarea id="commentaires_perso" name="commentaires_perso" rows="3" placeholder="Vos impressions, accords mets/vins envisagés, etc." class="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-wine-500 focus:border-wine-500"></textarea>
+                </div>
+            </div>
+        </fieldset>
+
+        <div class="pt-5 flex justify-end space-x-4">
+            <!-- NOUVEAU BOUTON : Annuler -->
+            <a href="{{ url_for('dashboard') }}" class="w-full md:w-auto px-6 py-3 border border-gray-300 rounded-md shadow-lg text-base font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-wine-500 transition duration-150 ease-in-out transform hover:scale-[1.02]">
+                Annuler
+            </a>
+            
+            <!-- BOUTON EXISTANT : Ajouter -->
+            <button type="submit" class="w-full md:w-auto px-6 py-3 border border-transparent rounded-md shadow-lg text-base font-medium text-white bg-wine-600 hover:bg-wine-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-wine-500 transition duration-150 ease-in-out transform hover:scale-[1.02]">
+                Ajouter les bouteilles
+            </button>
+        </div>
+    </form>
+</div>
+
+</div>
+
+<style>
+/* CSS personnalisé pour une touche de couleur Vin */
+.text-wine-800 { color: #5d001e; }
+.border-wine-500 { border-color: #9a031e; }
+.text-wine-700 { color: #9a031e; }
+.bg-wine-600 { background-color: #e36414; }
+.hover:bg-wine-700:hover { background-color: #fb8b24; }
+.focus:ring-wine-500:focus { --tw-ring-color: #fb8b24; }
+</style>
+
+{% endblock %}

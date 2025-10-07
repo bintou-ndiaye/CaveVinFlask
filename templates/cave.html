@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Ma cave{% endblock %}
+{% block content %}
+<h2>Liste des vins</h2>
+<table>
+    <tr>
+        <th>ID</th>
+        <th>Nom</th>
+        <th>Année</th>
+        <th>Région</th>
+    </tr>
+    {% for vin in vins %}
+    <tr>
+        <td>{{ vin.id }}</td>
+        <td>{{ vin.nom }}</td>
+        <td>{{ vin.annee }}</td>
+        <td>{{ vin.region }}</td>
+    </tr>
+    {% endfor %}
+</table>
+{% endblock %}
