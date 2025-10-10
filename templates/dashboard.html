@@ -1,162 +1,84 @@
 {% extends "base.html" %}
 
-{% block title %}Mon Tableau de Bord{% endblock %}
-
 {% block content %}
+    <h1>Mon Tableau de Bord ({{ user.cave_name if user.cave_name else user.username }})</h1> 
+    
+    <div style="margin-bottom: 20px;">
+        <a href="{{ url_for('logout') }}" style="color: red; text-decoration: none; font-weight: bold;">Déconnexion</a>
+    </div>
 
-<div class="p-4 sm:p-6 lg:p-8 bg-gray-50 min-h-screen">
-<div class="max-w-7xl mx-auto">
-<header class="mb-8 flex flex-col sm:flex-row justify-between items-start sm:items-center border-b pb-4 border-wine-500">
-<h1 class="text-4xl font-extrabold text-wine-800">
-Ma Cave: {{ cave_name }}
-</h1>
-<p class="text-lg text-gray-600 mt-2 sm:mt-0">Total bouteilles: <span class="font-bold text-wine-700">{{ total_bottles }}</span></p>
-</header>
-
-    <!-- Messages Flash -->
     {% with messages = get_flashed_messages(with_categories=true) %}
         {% if messages %}
-            <div class="space-y-3 mb-6">
-                {% for category, message in messages %}
-                    <div class="p-4 rounded-lg text-sm {% if category == 'success' %}bg-green-100 text-green-800{% elif category == 'danger' %}bg-red-100 text-red-800{% else %}bg-blue-100 text-blue-800{% endif %} shadow-md">
-                        {{ message }}
-                    </div>
-                {% endfor %}
-            </div>
+            {% for category, message in messages %}
+                <div style="padding: 10px; margin-bottom: 10px; border: 1px solid; 
+                    {% if category == 'success' %} background-color: #d4edda; border-color: #c3e6cb; color: #155724; 
+                    {% elif category == 'danger' %} background-color: #f8d7da; border-color: #f5c6cb; color: #721c24;
+                    {% elif category == 'warning' %} background-color: #fff3cd; border-color: #ffeeba; color: #856404;
+                    {% else %} background-color: #e2e3e5; border-color: #d6d8db; color: #383d41; {% endif %}">
+                    {{ message }}
+                </div>
+            {% endfor %}
         {% endif %}
     {% endwith %}
 
-    <!-- Bloc d'Actions Rapides -->
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-10">
-        <!-- Ajouter Bouteille -->
-        <a href="{{ url_for('add_bottle') }}" class="bg-wine-600 text-white p-6 rounded-xl shadow-lg hover:bg-wine-700 transition duration-300 transform hover:scale-[1.02] flex items-center justify-center space-x-3">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
-            </svg>
-            <span class="text-lg font-semibold">Ajouter Bouteille</span>
-        </a>
-        
-        <!-- NOUVEAU: Ajouter Étagère -->
-        <a href="{{ url_for('add_shelf') }}" class="bg-gray-200 text-gray-800 p-6 rounded-xl shadow-lg hover:bg-gray-300 transition duration-300 transform hover:scale-[1.02] flex items-center justify-center space-x-3">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M4 7v10h16V7H4zm16 0L12 4 4 7m16 0l-8 3-8-3" />
-            </svg>
-            <span class="text-lg font-semibold">Ajouter Étagère</span>
-        </a>
+    <h2>Synthèse de la Cave</h2>
+    <p>Nombre total de bouteilles en stock : <strong>{{ total_bottles }}</strong></p>
+    <p>Valeur estimée de la cave : <strong>{{ "%.2f"|format(total_value) }} €</strong></p>
 
-        <!-- Gérer Profil (Exemple) -->
-        <a href="#" class="bg-gray-200 text-gray-800 p-6 rounded-xl shadow-lg hover:bg-gray-300 transition duration-300 transform hover:scale-[1.02] flex items-center justify-center space-x-3 opacity-60 cursor-not-allowed">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.942 3.313.844 2.445 2.306a1.724 1.724 0 00.046 2.652c1.78.361 1.78 2.795 0 3.156a1.724 1.724 0 00-.046 2.652c.868 1.462-.902 3.24-2.445 2.306a1.724 1.724 0 00-2.573 1.066c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.942-3.313-.844-2.445-2.306a1.724 1.724 0 00-.046-2.652c-1.78-.361-1.78-2.795 0-3.156a1.724 1.724 0 00.046-2.652c-.868-1.462.902-3.24 2.445-2.306a1.724 1.724 0 002.573-1.066z" />
-                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-            </svg>
-            <span class="text-lg font-semibold">Gérer Profil</span>
+    <div style="margin-top: 20px; margin-bottom: 20px;">
+        <a href="{{ url_for('add_bottle') }}" style="text-decoration: none; padding: 10px 15px; border: 1px solid green; background-color: #E6FFE6; color: green; font-weight: bold; border-radius: 5px;">
+            ➕ Ajouter une Bouteille
         </a>
     </div>
+    
+    ---
 
-    <!-- Section des Étagères -->
-    <h2 class="text-2xl font-bold text-gray-700 mb-4 border-b pb-2">Mes Étagères ({{ shelves|length }})</h2>
-    <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4 mb-10">
-        {% if shelves %}
-            {% for shelf in shelves %}
-                {% set current_capacity = shelf.get_current_capacity() %}
-                {% set percentage_full = (current_capacity * 100) / shelf.capacite_max if shelf.capacite_max > 0 else 0 %}
-                
-                <!-- CALCUL DU NOM/INDEX (A, B, C...) -->
-                {% set display_name = shelf.name %}
-                {# Si le nom de l'étagère est vide ou par défaut (Étagère 1, Étagère A), on utilise l'index alphabétique #}
-                {% if not shelf.name or shelf.name == 'Étagère 1' or shelf.name.startswith('Étagère ') %}
-                    {# 65 est le code ASCII de 'A' #}
-                    {% set char_code = 65 + loop.index0 %} 
-                    {% set display_name = 'Étagère ' ~ (char_code | chr) %}
-                {% endif %}
-
-                <div class="bg-white p-4 rounded-lg shadow-md border border-gray-200">
-                    <div class="flex justify-between items-center mb-2">
-                        <h3 class="text-lg font-bold text-wine-700">{{ display_name }}</h3>
-                        <span class="text-xs font-medium px-2 py-0.5 rounded-full bg-blue-100 text-blue-800">ID: {{ shelf.id }}</span>
-                    </div>
-                    <p class="text-sm text-gray-600 mb-2">Capacité: {{ current_capacity }} / {{ shelf.capacite_max }} bouteilles</p>
-                    
-                    <!-- Barre de progression -->
-                    <div class="w-full bg-gray-200 rounded-full h-2.5">
-                        <div class="h-2.5 rounded-full" 
-                            style="width: {{ percentage_full }}%; background-color: {% if percentage_full > 90 %}#ef4444{% elif percentage_full > 70 %}#f59e0b{% else %}#10b981{% endif %};">
-                        </div>
-                    </div>
-                </div>
-            {% endfor %}
-        {% else %}
-            <p class="col-span-full text-gray-500">
-                Vous n'avez pas encore d'étagères. 
-                <a href="{{ url_for('add_shelf') }}" class="text-wine-600 hover:text-wine-800 font-semibold underline">Cliquez ici pour en ajouter une !</a>
-            </p>
-        {% endif %}
-    </div>
-
-    <!-- Section des Bouteilles -->
-    <h2 class="text-2xl font-bold text-gray-700 mb-4 border-b pb-2">Liste de Mes Bouteilles ({{ bottle_data|length }} lots)</h2>
-    {% if bottle_data %}
-        <!-- Tableau ou Liste des bouteilles -->
-        <div class="bg-white shadow-lg rounded-xl overflow-x-auto">
-            <table class="min-w-full divide-y divide-gray-200">
-                <thead class="bg-gray-100">
-                    <tr>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Quantité</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Domaine & Vin</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Type / Année</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Région</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Étagère</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Note Perso / Commu</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
-                    </tr>
-                </thead>
-                <tbody class="bg-white divide-y divide-gray-200">
-                    {% for bottle in bottle_data %}
-                    <tr class="hover:bg-gray-50">
-                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{{ bottle.quantite }}</td>
-                        <td class="px-6 py-4 whitespace-nowrap">
-                            <div class="text-sm font-semibold text-gray-900">{{ bottle.nom_vin }}</div>
-                            <div class="text-xs text-gray-500">{{ bottle.domaine }}</div>
-                        </td>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                            <span class="text-xs font-medium px-2 py-0.5 rounded-full bg-{{ 'red' if bottle.type_vin == 'Rouge' else 'yellow' if bottle.type_vin == 'Blanc' else 'pink' }}-100 text-{{ 'red' if bottle.type_vin == 'Rouge' else 'yellow' if bottle.type_vin == 'Blanc' else 'pink' }}-800">
-                                {{ bottle.type_vin }}
-                            </span>
-                            / {{ bottle.annee or 'N/A' }}
-                        </td>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ bottle.region or 'Non spécifié' }}</td>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{ bottle.etagere_name }}</td>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                            <div class="font-bold text-gray-900">Moi: {{ bottle.note_perso or 'N/A' }}</div>
-                            <div class="text-xs text-gray-600">Commu: {{ bottle.note_moyenne or 'N/A' }}</div>
-                        </td>
-                        <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                            <a href="#" class="text-wine-600 hover:text-wine-800">Détails/Sortir</a>
-                        </td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
+    <h2>Gestion des Étagères</h2>
+    <p><a href="{{ url_for('add_shelf') }}" style="text-decoration: none; padding: 5px 10px; border: 1px solid blue; color: blue;">Ajouter une Étagère</a></p>
+    
+    <ul style="list-style-type: none; padding: 0;">
+    {% for shelf in shelves %}
+        <li style="border: 1px solid #eee; padding: 10px; margin-bottom: 5px; display: flex; justify-content: space-between; align-items: center;">
+            <div>
+                <strong>{{ shelf.name }}</strong> (Capacité Max: {{ shelf.max_capacity }})
+            </div>
+            
+            <form action="{{ url_for('delete_shelf', shelf_id=shelf.id) }}" method="POST" 
+                  onsubmit="return confirm('ATTENTION : Êtes-vous sûr de vouloir supprimer cette étagère ? Elle doit être VIDE.');" 
+                  style="display: inline;">
+                <button type="submit" style="color: red; border: 1px solid red; background: none; padding: 5px; cursor: pointer;">
+                    Supprimer
+                </button>
+            </form>
+        </li>
     {% else %}
-        <div class="text-center py-10 bg-white rounded-xl shadow-lg">
-            <p class="text-lg text-gray-500">Votre cave est vide !</p>
-            <p class="mt-2 text-gray-600">Commencez par <a href="{{ url_for('add_bottle') }}" class="text-wine-600 hover:text-wine-800 font-semibold underline">ajouter votre première bouteille</a>.</p>
+        <li>Aucune étagère trouvée.</li>
+    {% endfor %}
+    </ul>
+
+    ---
+
+    <h2>Inventaire des Bouteilles (Non Archivées)</h2>
+    <div style="display: flex; flex-wrap: wrap; gap: 20px;">
+        {% for bottle in bottles %}
+        <div style="border: 1px solid #ccc; padding: 10px; width: 200px;">
+            <img src="{{ bottle.image_url }}" alt="{{ bottle.name }}" style="width: 100%; height: auto; margin-bottom: 10px;">
+            <p><strong>Domaine:</strong> {{ bottle.domain }}</p>
+            <p><strong>Nom:</strong> {{ bottle.name }}</p>
+            <p><strong>Millésime:</strong> {{ bottle.vintage }}</p>
+            <p><strong>Type:</strong> {{ bottle.wine_type }}</p>
+            <p><strong>Région:</strong> {{ bottle.region }}</p>
+            <p><strong>Étagère:</strong> {{ bottle.location.name }}</p>
+            <p><strong>Quantité:</strong> {{ bottle.quantity }}</p>
+            <div style="margin-top: 10px;">
+                <a href="{{ url_for('remove_bottle', bottle_id=bottle.id) }}" style="text-decoration: none; padding: 5px 10px; background-color: orange; color: white; border-radius: 3px;">
+                    Retirer / Archiver
+                </a>
+            </div>
         </div>
-    {% endif %}
-</div>
-
-</div>
-
-<style>
-/* CSS personnalisé pour une touche de couleur Vin */
-.text-wine-800 { color: #5d001e; }
-.border-wine-500 { border-color: #9a031e; }
-.text-wine-700 { color: #9a031e; }
-.bg-wine-600 { background-color: #e36414; }
-.hover:bg-wine-700:hover { background-color: #fb8b24; }
-.focus:ring-wine-500:focus { --tw-ring-color: #fb8b24; }
-</style>
+        {% else %}
+        <p>Aucune bouteille trouvée dans la cave. Commencez par en ajouter une !</p>
+        {% endfor %}
+    </div>
 
 {% endblock %}

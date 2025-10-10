@@ -1,65 +1,21 @@
-{% extends "base.html" %}
+{% extends "base.html" %} 
 
 {% block title %}Ajouter une Étagère{% endblock %}
 
 {% block content %}
-
-<div class="flex justify-center items-start min-h-screen bg-gray-50 p-4 sm:p-6">
-<div class="w-full max-w-md bg-white p-6 sm:p-8 rounded-xl shadow-2xl">
-<h1 class="text-3xl font-extrabold text-wine-800 mb-6 border-b-4 border-wine-500 pb-2">
-Ajouter une nouvelle Étagère
-</h1>
-<p class="text-gray-600 mb-8">
-Configurez une nouvelle étagère pour votre cave : <span class="font-semibold text-wine-700">{{ cave_name }}</span>.
-</p>
-
-    <!-- Messages Flash -->
-    {% with messages = get_flashed_messages(with_categories=true) %}
-        {% if messages %}
-            <div class="space-y-3 mb-6">
-                {% for category, message in messages %}
-                    <div class="p-4 rounded-lg text-sm {% if category == 'success' %}bg-green-100 text-green-800{% elif category == 'danger' %}bg-red-100 text-red-800{% else %}bg-blue-100 text-blue-800{% endif %} shadow-md">
-                        {{ message }}
-                    </div>
-                {% endfor %}
-            </div>
-        {% endif %}
-    {% endwith %}
-
-    <form method="POST" action="{{ url_for('add_shelf') }}" class="space-y-6">
-
-        <div>
-            <label for="name" class="block text-sm font-medium text-gray-700">Nom de l'étagère (Ex: Étagère A, Coin droit)</label>
-            <input type="text" id="name" name="name" required placeholder="Étagère B" class="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-wine-500 focus:border-wine-500">
+<div class="container mt-4">
+    <h2>Créer une nouvelle étagère</h2>
+    <form method="POST" action="{{ url_for('add_shelf') }}">
+        <div class="mb-3">
+            <label for="name" class="form-label">Nom de l'étagère</label>
+            <input type="text" class="form-control" id="name" name="name" required>
         </div>
-
-        <div>
-            <label for="capacite_max" class="block text-sm font-medium text-gray-700">Capacité maximale de bouteilles</label>
-            <input type="number" id="capacite_max" name="capacite_max" min="1" value="50" required class="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-wine-500 focus:border-wine-500">
+        <div class="mb-3">
+            <label for="max_capacity" class="form-label">Capacité maximale</label>
+            <input type="number" class="form-control" id="max_capacity" name="max_capacity" value="50" required>
         </div>
-
-        <div class="pt-5 flex justify-between space-x-4">
-            <a href="{{ url_for('dashboard') }}" class="w-1/2 px-4 py-2 border border-gray-300 rounded-md shadow-lg text-base font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-wine-500 transition duration-150 ease-in-out">
-                Annuler
-            </a>
-            
-            <button type="submit" class="w-1/2 px-4 py-2 border border-transparent rounded-md shadow-lg text-base font-medium text-white bg-wine-600 hover:bg-wine-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-wine-500 transition duration-150 ease-in-out">
-                Créer l'étagère
-            </button>
-        </div>
+        <button type="submit" class="btn btn-primary">Créer</button>
+        <a href="{{ url_for('dashboard') }}" class="btn btn-secondary">Annuler</a>
     </form>
 </div>
-
-</div>
-
-<style>
-/* CSS personnalisé pour une touche de couleur Vin */
-.text-wine-800 { color: #5d001e; }
-.border-wine-500 { border-color: #9a031e; }
-.text-wine-700 { color: #9a031e; }
-.bg-wine-600 { background-color: #e36414; }
-.hover:bg-wine-700:hover { background-color: #fb8b24; }
-.focus:ring-wine-500:focus { --tw-ring-color: #fb8b24; }
-</style>
-
 {% endblock %}

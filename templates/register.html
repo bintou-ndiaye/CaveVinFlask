@@ -1,25 +1,35 @@
 {% extends "base.html" %}
 
-{% block title %}Inscription{% endblock %}
-
 {% block content %}
-<div class="row justify-content-center mt-5">
-    <div class="col-md-5">
-        <div class="card card-shadow p-5">
-            <h2 class="card-title text-center mb-4"><i class="fas fa-user-plus me-2"></i>Inscription</h2>
-            <form method="POST" action="{{ url_for('register') }}">
-                <div class="mb-3">
-                    <label for="username" class="form-label">Nom d'utilisateur</label>
-                    <input type="text" class="form-control" id="username" name="username" required>
-                </div>
-                <div class="mb-3">
-                    <label for="password" class="form-label">Mot de passe</label>
-                    <input type="password" class="form-control" id="password" name="password" required>
-                </div>
-                <button type="submit" class="btn btn-primary w-100 mb-3">S'inscrire</button>
-            </form>
-            <p class="text-center text-muted">Déjà un compte ? <a href="{{ url_for('login') }}" class="text-success fw-bold">Connectez-vous</a></p>
+    <h1>Inscription</h1>
+    <form method="POST" action="{{ url_for('register') }}" style="max-width: 400px; margin: 0 auto; padding: 20px; border: 1px solid #ccc;">
+
+        <div style="margin-bottom: 15px;">
+            <label for="username" style="display: block; margin-bottom: 5px;">Pseudo :</label>
+            <input type="text" id="username" name="username" required style="width: 100%; padding: 8px; border: 1px solid #ccc;">
         </div>
-    </div>
-</div>
+
+        <div style="margin-bottom: 15px;">
+            <label for="cave_name" style="display: block; margin-bottom: 5px;">Nom de la Cave (ex: Cave Bintou) :</label>
+            <input type="text" id="cave_name" name="cave_name" style="width: 100%; padding: 8px; border: 1px solid #ccc;">
+        </div>
+        
+        <div style="margin-bottom: 15px;">
+            <label for="email" style="display: block; margin-bottom: 5px;">Email :</label>
+            <input type="email" id="email" name="email" required style="width: 100%; padding: 8px; border: 1px solid #ccc;">
+        </div>
+
+        <div style="margin-bottom: 15px;">
+            <label for="password" style="display: block; margin-bottom: 5px;">Mot de passe :</label>
+            <input type="password" id="password" name="password" required style="width: 100%; padding: 8px; border: 1px solid #ccc;">
+        </div>
+        
+        <div style="margin-bottom: 15px;">
+            <label for="confirm_password" style="display: block; margin-bottom: 5px;">Confirmer mot de passe :</label>
+            <input type="password" id="confirm_password" name="confirm_password" required style="width: 100%; padding: 8px; border: 1px solid #ccc;">
+        </div>
+
+        <button type="submit" style="padding: 10px 15px; background-color: blue; color: white; border: none; cursor: pointer;">S'inscrire</button>
+        <p style="margin-top: 15px;">Déjà un compte ? <a href="{{ url_for('login') }}">Connectez-vous ici.</a></p>
+    </form>
 {% endblock %}
