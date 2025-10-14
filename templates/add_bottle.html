@@ -1,79 +1,97 @@
 {% extends "base.html" %}
 
 {% block content %}
-    <h1>Ajouter une nouvelle Bouteille</h1>
-    
-    <form method="POST" action="{{ url_for('add_bottle') }}" enctype="multipart/form-data" style="max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #ccc;">
+    <h1 style="color: #4A90E2;">Ajouter une Bouteille 🍷</h1>
+    <p><a href="{{ url_for('dashboard') }}" style="text-decoration: none; color: #4A90E2; font-weight: bold;">← Retour au Tableau de Bord</a></p>
 
-        <div style="margin-bottom: 15px;">
-            <label for="domain" style="display: block; margin-bottom: 5px;">Domaine :</label>
-            <input type="text" id="domain" name="domain" required style="width: 100%; padding: 8px; border: 1px solid #ccc;">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ category }}">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <form method="POST" enctype="multipart/form-data" style="max-width: 600px; margin-top: 20px; padding: 20px; border: 1px solid #ccc; border-radius: 8px; background-color: #f9f9f9;">
+        
+        <div style="display: flex; flex-direction: column; gap: 15px;">
+
+            <div class="form-group" style="padding: 5px; border-bottom: 1px solid #eee;">
+                <label for="domain" style="font-weight: bold; display: block; margin-bottom: 3px;">Domaine :</label>
+                <input type="text" id="domain" name="domain" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;" required value="{{ source_bottle.domain if source_bottle else '' }}">
+            </div>
+
+            <div class="form-group" style="padding: 5px; border-bottom: 1px solid #eee;">
+                <label for="name" style="font-weight: bold; display: block; margin-bottom: 3px;">Nom du Vin :</label>
+                <input type="text" id="name" name="name" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;" required value="{{ source_bottle.name if source_bottle else '' }}">
+            </div>
+
+            <div class="form-group" style="padding: 5px; border-bottom: 1px solid #eee;">
+                <label for="wine_type" style="font-weight: bold; display: block; margin-bottom: 3px;">Type :</label>
+                <select id="wine_type" name="wine_type" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px; background-color: white;" required>
+                    <option value="Rouge" {% if source_bottle and source_bottle.wine_type == 'Rouge' %}selected{% endif %}>Rouge</option>
+                    <option value="Blanc" {% if source_bottle and source_bottle.wine_type == 'Blanc' %}selected{% endif %}>Blanc</option>
+                    <option value="Rosé" {% if source_bottle and source_bottle.wine_type == 'Rosé' %}selected{% endif %}>Rosé</option>
+                    <option value="Pétillant" {% if source_bottle and source_bottle.wine_type == 'Pétillant' %}selected{% endif %}>Pétillant</option>
+                </select>
+            </div>
+
+            <div style="display: flex; gap: 10px;">
+                <div class="form-group" style="flex: 1; padding: 5px; border-bottom: 1px solid #eee;">
+                    <label for="vintage" style="font-weight: bold; display: block; margin-bottom: 3px;">Millésime :</label>
+                    <input type="number" id="vintage" name="vintage" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;" value="{{ source_bottle.vintage if source_bottle else '' }}">
+                </div>
+
+                <div class="form-group" style="flex: 2; padding: 5px; border-bottom: 1px solid #eee;">
+                    <label for="region" style="font-weight: bold; display: block; margin-bottom: 3px;">Région :</label>
+                    <input type="text" id="region" name="region" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;" value="{{ source_bottle.region if source_bottle else '' }}">
+                </div>
+            </div>
+
+            <div class="form-group" style="padding: 5px; border-bottom: 1px solid #eee;">
+                <label for="shelf_id" style="font-weight: bold; display: block; margin-bottom: 3px;">Étagère :</label>
+                <select id="shelf_id" name="shelf_id" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px; background-color: white;" required>
+                    {% for shelf in shelves %}
+                        <option value="{{ shelf.id }}">{{ shelf.name }} ({{ shelf.max_capacity }} bouteilles max)</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div style="display: flex; gap: 10px;">
+                <div class="form-group" style="flex: 1; padding: 5px; border-bottom: 1px solid #eee;">
+                    <label for="quantity" style="font-weight: bold; display: block; margin-bottom: 3px;">Quantité à ajouter :</label>
+                    <input type="number" id="quantity" name="quantity" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;" required value="1" min="1">
+                </div>
+
+                <div class="form-group" style="flex: 1; padding: 5px; border-bottom: 1px solid #eee;">
+                    <label for="price" style="font-weight: bold; display: block; margin-bottom: 3px;">Prix d'achat unitaire (€) :</label>
+                    <input type="text" id="price" name="price" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;" required value="{{ '%.2f'|format(source_bottle.price) if source_bottle and source_bottle.price is not none else '' }}">
+                </div>
+            </div>
+
+            <div class="form-group" style="padding: 5px;">
+                <label for="image_file" style="font-weight: bold; display: block; margin-bottom: 3px; color: #555;">Image (facultatif) :</label>
+                <input type="file" id="image_file" name="image_file" style="padding: 8px;" accept="image/*">
+                {% if source_bottle and source_bottle.image_url %}
+                    <p style="font-size: 0.9em; margin-top: 5px; color: #888;">Image existante (sera conservée si vous ne téléchargez pas de nouveau fichier) :</p>
+                    <img src="{{ source_bottle.image_url }}" alt="Image existante" style="width: 100px; height: auto; border-radius: 4px; border: 1px solid #ddd;">
+                {% endif %}
+            </div>
+
+            <div class="form-group-optional" style="margin-top: 20px; border: 2px solid #D1E7DD; padding: 15px; border-radius: 6px; background-color: #F8FDF9;">
+                <h4 style="color: #0F5132; margin-top: 0;">Informations à l'ouverture (facultatif) :</h4>
+                <div class="form-group">
+                    <label for="personal_rating" style="font-weight: bold; display: block; margin-bottom: 3px;">Note (sur 10) :</label>
+                    <input type="number" id="personal_rating" name="personal_rating" style="width: 50%; padding: 8px; border: 1px solid #D1E7DD; border-radius: 4px;" min="0" max="10" placeholder="Ex: 8">
+                </div>
+                <div class="form-group" style="margin-top: 10px;">
+                    <label for="personal_comment" style="font-weight: bold; display: block; margin-bottom: 3px;">Commentaire :</label>
+                    <textarea id="personal_comment" name="personal_comment" style="width: 100%; padding: 8px; border: 1px solid #D1E7DD; border-radius: 4px;" rows="4" cols="50" placeholder="Ex: A déguster avec un fromage de chèvre..."></textarea>
+                </div>
+            </div>
+            
         </div>
         
-        <div style="margin-bottom: 15px;">
-            <label for="name" style="display: block; margin-bottom: 5px;">Nom de la Cuvée :</label>
-            <input type="text" id="name" name="name" required style="width: 100%; padding: 8px; border: 1px solid #ccc;">
-        </div>
-
-        <div style="margin-bottom: 15px;">
-            <label for="wine_type" style="display: block; margin-bottom: 5px;">Type de Vin :</label>
-            <select id="wine_type" name="wine_type" required style="width: 100%; padding: 8px; border: 1px solid #ccc;">
-                <option value="Rouge">Rouge</option>
-                <option value="Blanc">Blanc</option>
-                <option value="Rosé">Rosé</option>
-                <option value="Champagne">Champagne</option>
-                <option value="Autre">Autre</option>
-            </select>
-        </div>
-
-        <div style="margin-bottom: 15px;">
-            <label for="vintage" style="display: block; margin-bottom: 5px;">Millésime (Année) :</label>
-            <input type="number" id="vintage" name="vintage" style="width: 100%; padding: 8px; border: 1px solid #ccc;">
-        </div>
-        
-        <div style="margin-bottom: 15px;">
-            <label for="region" style="display: block; margin-bottom: 5px;">Région / Appellation :</label>
-            <input type="text" id="region" name="region" style="width: 100%; padding: 8px; border: 1px solid #ccc;">
-        </div>
-
-        <div style="margin-bottom: 15px;">
-            <label for="image_file" style="display: block; margin-bottom: 5px;">Téléverser l'étiquette (Image) :</label>
-            <input type="file" id="image_file" name="image_file" accept="image/png, image/jpeg, image/jpg, image/gif" style="width: 100%; padding: 8px; border: 1px solid #ccc;">
-        </div>
-
-        <div style="margin-bottom: 15px;">
-            <label for="shelf_id" style="display: block; margin-bottom: 5px;">Étagère de Rangement :</label>
-            <select id="shelf_id" name="shelf_id" required style="width: 100%; padding: 8px; border: 1px solid #ccc;">
-                {% for shelf in shelves %}
-                    <option value="{{ shelf.id }}">{{ shelf.name }} (Capacité: {{ shelf.max_capacity }})</option>
-                {% else %}
-                    <option value="" disabled>Veuillez créer une étagère d'abord.</option>
-                {% endfor %}
-            </select>
-        </div>
-
-        <div style="margin-bottom: 15px;">
-            <label for="quantity" style="display: block; margin-bottom: 5px;">Quantité (Nombre de bouteilles) :</label>
-            <input type="number" id="quantity" name="quantity" value="1" min="1" required style="width: 100%; padding: 8px; border: 1px solid #ccc;">
-        </div>
-
-        <div style="margin-bottom: 15px;">
-            <label for="price" style="display: block; margin-bottom: 5px;">Prix d'achat unitaire (€) :</label>
-            <input type="number" id="price" name="price" step="0.01" style="width: 100%; padding: 8px; border: 1px solid #ccc;">
-        </div>
-        
-        <h2>Archivage (Facultatif)</h2>
-        <div style="margin-bottom: 15px;">
-            <label for="personal_rating" style="display: block; margin-bottom: 5px;">Note Personnelle (/20) :</label>
-            <input type="number" id="personal_rating" name="personal_rating" min="0" max="20" style="width: 100%; padding: 8px; border: 1px solid #ccc;">
-        </div>
-
-        <div style="margin-bottom: 15px;">
-            <label for="personal_comment" style="display: block; margin-bottom: 5px;">Commentaire de dégustation :</label>
-            <textarea id="personal_comment" name="personal_comment" rows="3" style="width: 100%; padding: 8px; border: 1px solid #ccc;"></textarea>
-        </div>
-
-        <button type="submit" style="padding: 10px 15px; background-color: green; color: white; border: none; cursor: pointer;">Ajouter la Bouteille</button>
-        <a href="{{ url_for('dashboard') }}" style="padding: 10px 15px; background-color: grey; color: white; border: none; text-decoration: none;">Annuler</a>
+        <button type="submit" style="margin-top: 25px; padding: 10px 20px; background-color: #4A90E2; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 1.1em; transition: background-color 0.3s;">Ajouter la Bouteille</button>
     </form>
 {% endblock %}

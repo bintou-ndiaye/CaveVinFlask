@@ -1,8 +1,10 @@
 {% extends "base.html" %}
 
 {% block content %}
-    <h1>Mon Tableau de Bord ({{ user.cave_name if user.cave_name else user.username }})</h1> 
-    
+    <h1 style="color: #4A90E2;">Mon Tableau de Bord : {{ user.cave_name if user.cave_name else user.username }} 🍷</h1>
+
+    <p>Connecté en tant que : <strong>{{ user.username }}</strong></p> 
+
     <div style="margin-bottom: 20px;">
         <a href="{{ url_for('logout') }}" style="color: red; text-decoration: none; font-weight: bold;">Déconnexion</a>
     </div>
@@ -21,32 +23,38 @@
         {% endif %}
     {% endwith %}
 
+    ---
+
     <h2>Synthèse de la Cave</h2>
     <p>Nombre total de bouteilles en stock : <strong>{{ total_bottles }}</strong></p>
     <p>Valeur estimée de la cave : <strong>{{ "%.2f"|format(total_value) }} €</strong></p>
 
     <div style="margin-top: 20px; margin-bottom: 20px;">
         <a href="{{ url_for('add_bottle') }}" style="text-decoration: none; padding: 10px 15px; border: 1px solid green; background-color: #E6FFE6; color: green; font-weight: bold; border-radius: 5px;">
-            ➕ Ajouter une Bouteille
+            ➕ Ajouter une Nouvelle Bouteille
         </a>
     </div>
     
     ---
 
     <h2>Gestion des Étagères</h2>
-    <p><a href="{{ url_for('add_shelf') }}" style="text-decoration: none; padding: 5px 10px; border: 1px solid blue; color: blue;">Ajouter une Étagère</a></p>
+    <p><a href="{{ url_for('add_shelf') }}" style="text-decoration: none; padding: 5px 10px; border: 1px solid blue; color: blue; border-radius: 3px;">Ajouter une Étagère</a></p>
     
     <ul style="list-style-type: none; padding: 0;">
     {% for shelf in shelves %}
-        <li style="border: 1px solid #eee; padding: 10px; margin-bottom: 5px; display: flex; justify-content: space-between; align-items: center;">
-            <div>
+        <li style="border: 1px solid #eee; padding: 10px; margin-bottom: 5px; 
+                   display: flex; justify-content: space-between; align-items: center; background-color: #f5f5f5; border-radius: 4px;">
+            <div style="flex-grow: 1;"> 
                 <strong>{{ shelf.name }}</strong> (Capacité Max: {{ shelf.max_capacity }})
             </div>
             
             <form action="{{ url_for('delete_shelf', shelf_id=shelf.id) }}" method="POST" 
                   onsubmit="return confirm('ATTENTION : Êtes-vous sûr de vouloir supprimer cette étagère ? Elle doit être VIDE.');" 
                   style="display: inline;">
-                <button type="submit" style="color: red; border: 1px solid red; background: none; padding: 5px; cursor: pointer;">
+                <button type="submit" style="color: red; border: 1px solid red; 
+                                             background: none; padding: 5px 10px; 
+                                             cursor: pointer; margin-left: 10px; 
+                                             flex-shrink: 0; border-radius: 3px;">
                     Supprimer
                 </button>
             </form>
@@ -58,23 +66,79 @@
 
     ---
 
-    <h2>Inventaire des Bouteilles (Non Archivées)</h2>
-    <div style="display: flex; flex-wrap: wrap; gap: 20px;">
-        {% for bottle in bottles %}
-        <div style="border: 1px solid #ccc; padding: 10px; width: 200px;">
-            <img src="{{ bottle.image_url }}" alt="{{ bottle.name }}" style="width: 100%; height: auto; margin-bottom: 10px;">
-            <p><strong>Domaine:</strong> {{ bottle.domain }}</p>
-            <p><strong>Nom:</strong> {{ bottle.name }}</p>
-            <p><strong>Millésime:</strong> {{ bottle.vintage }}</p>
-            <p><strong>Type:</strong> {{ bottle.wine_type }}</p>
-            <p><strong>Région:</strong> {{ bottle.region }}</p>
-            <p><strong>Étagère:</strong> {{ bottle.location.name }}</p>
-            <p><strong>Quantité:</strong> {{ bottle.quantity }}</p>
-            <div style="margin-top: 10px;">
-                <a href="{{ url_for('remove_bottle', bottle_id=bottle.id) }}" style="text-decoration: none; padding: 5px 10px; background-color: orange; color: white; border-radius: 3px;">
+    <h2>Inventaire des Bouteilles (Lots Uniques)</h2>
+    <div style="display: flex; flex-wrap: wrap; gap: 25px;">
+        {% for lot in grouped_bottles %} 
+        
+        {# Clé nécessaire pour récupérer les statistiques (Note Moyenne et Commentaires) #}
+        {% set key = lot.domain + "-" + lot.name + "-" + lot.vintage|string %}
+        {% set stats = bottle_stats.get(key) %}
+        
+        <div style="border: 1px solid #ddd; padding: 15px; width: 230px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); border-radius: 8px; background-color: white;">
+            
+            {# Affichage de l'image #}
+            <img src="{{ lot.representative_image_url }}" alt="{{ lot.name }}" style="width: 100%; height: auto; margin-bottom: 10px; border-radius: 4px; border: 1px solid #eee;">
+            
+            <h3 style="margin: 5px 0 10px; color: #4A90E2; font-size: 1.3em;">
+                {{ lot.name }}
+            </h3>
+            
+            <p style="margin: 0; font-size: 0.9em;"><strong>Domaine:</strong> {{ lot.domain }}</p>
+            <p style="margin: 0; font-size: 0.9em;"><strong>Millésime:</strong> {{ lot.vintage }}</p>
+            <p style="margin: 0; font-size: 0.9em;"><strong>Type:</strong> {{ lot.wine_type }}</p>
+            <p style="margin: 0 0 10px;"><strong>Région:</strong> {{ lot.region }}</p>
+            
+            {# Affichage de la Quantité et de l'Étagère #}
+            <div style="background-color: #E6FFE6; padding: 8px; border-radius: 4px; margin-bottom: 10px;">
+                <p style="margin: 0;"><strong>Étagère:</strong> {{ shelf_map.get(lot.shelf_id, 'N/A') }}</p>
+                <p style="margin: 0; color: darkgreen; font-size: 1.1em;">
+                    Quantité Totale: <strong>{{ lot.total_quantity }}</strong>
+                </p>
+            </div>
+            
+            <hr style="border: 0; border-top: 1px solid #f0f0f0; margin: 10px 0;">
+            {% if stats and stats.avg_rating %}
+                <p style="color: purple; margin: 0; font-size: 0.9em;">
+                    ⭐ Note Moyenne : 
+                    <strong>{{ stats.avg_rating }}/10</strong> 
+                </p>
+            {% else %}
+                <p style="color: gray; margin: 0; font-size: 0.9em;">Aucune note encore.</p>
+            {% endif %}
+
+            {% if stats and stats.comments %}
+                <details style="margin-top: 5px; font-size: 0.9em;">
+                    <summary style="cursor: pointer; color: #555;">Voir {{ stats.comments|length }} Commentaire(s)</summary>
+                    <ul style="list-style-type: none; padding-left: 10px; margin-top: 5px;">
+                        {% for comment, username in stats.comments %}
+                            {% if comment %}
+                                <li style="font-size: 0.8em; margin-bottom: 3px; color: #666;">
+                                    "{{ comment }}" (par {{ username }})
+                                </li>
+                            {% endif %}
+                        {% endfor %}
+                    </ul>
+                </details>
+            {% endif %}
+            
+            <div style="margin-top: 20px; display: flex; flex-direction: column; gap: 8px;">
+                {# Utiliser le representative_id pour les actions sur le lot #}
+                <a href="{{ url_for('remove_bottle', bottle_id=lot.representative_id) }}" style="text-decoration: none; padding: 8px; background-color: #FFC107; color: #333; border-radius: 4px; text-align: center; font-size: 0.95em; font-weight: bold;">
                     Retirer / Archiver
                 </a>
+                <a href="{{ url_for('add_bottle', source_bottle_id=lot.representative_id) }}" style="text-decoration: none; padding: 8px; background-color: #28A745; color: white; border-radius: 4px; text-align: center; font-size: 0.95em; font-weight: bold;">
+                    Ajouter une autre bouteille
+                </a>
             </div>
+            <div style="margin-top: 10px; margin-bottom: 20px;">
+             <a href="{{ url_for('archive') }}" style="text-decoration: none; padding: 10px 15px; border: 1px solid #6C757D; background-color: #F0F0F0; color: #6C757D; font-weight: bold; border-radius: 5px;">
+                  
+              🗄️ Voir l'Archive ({{ total_bottles - total_bottles }} consommées/vendues)
+                
+                </a>
+           </div>
+
+    ---
         </div>
         {% else %}
         <p>Aucune bouteille trouvée dans la cave. Commencez par en ajouter une !</p>
