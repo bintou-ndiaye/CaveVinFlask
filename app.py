@@ -1,5 +1,7 @@
 import os
-from flask import Flask, render_template, request, redirect, url_for, session, flash
+import uuid
+# AJOUT DE current_app
+from flask import Flask, render_template, request, redirect, url_for, session, flash, current_app 
 from flask_sqlalchemy import SQLAlchemy
 from werkzeug.security import generate_password_hash, check_password_hash
 from functools import wraps
@@ -9,24 +11,33 @@ from sqlalchemy import func
 # --- Configuration de base ---
 app = Flask(__name__)
 app.config['SECRET_KEY'] = 'votre_super_cle_secrete'
-app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///cave_temp.db'  
+app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///cave_temp.db'    
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False 
 db = SQLAlchemy(app)
 
-# --- Configuration des Téléversements ---
+# --- Configuration des Téléversements (CONSOLIDÉE ET NETTOYÉE) ---
 UPLOAD_FOLDER = 'static/uploads'
-ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'gif'}
-app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
+ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'gif'} 
 
-if not os.path.exists(os.path.join(app.root_path, 'instance')):
-    os.makedirs(os.path.join(app.root_path, 'instance'))
-if not os.path.exists(os.path.join(app.root_path, UPLOAD_FOLDER)):
-    os.makedirs(os.path.join(app.root_path, UPLOAD_FOLDER))
+app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
+# 20MB max pour les fichiers (optionnel mais recommandé)
+app.config['MAX_CONTENT_LENGTH'] = 20 * 1024 * 1024 
 
 def allowed_file(filename):
     return '.' in filename and \
            filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
 
+# Vérifie et crée les dossiers nécessaires au démarrage
+with app.app_context():
+    # Crée le dossier d'instance (souvent géré par Flask, mais sécurisé ici)
+    instance_path = os.path.join(current_app.root_path, 'instance')
+    os.makedirs(instance_path, exist_ok=True)
+    
+    # Crée le dossier d'upload
+    upload_path = os.path.join(current_app.root_path, UPLOAD_FOLDER)
+    os.makedirs(upload_path, exist_ok=True)
+
+# --- Le reste de votre app.py (Modèles, routes, etc.) suit ici ---
 # --- Modèles de la Base de Données ---
 class User(db.Model):
     id = db.Column(db.Integer, primary_key=True)
@@ -258,18 +269,32 @@ def add_shelf():
         return redirect(url_for('dashboard'))
     return render_template('add_shelf.html')
 
+# Dans app.py, modifiez la route delete_shelf
 @app.route('/delete_shelf/<int:shelf_id>', methods=['POST'])
 @login_required
 def delete_shelf(shelf_id):
-    shelf = Shelf.query.filter_by(id=shelf_id, user_id=session['user_id']).first_or_404()
+    user_id = session['user_id']
+    shelf = Shelf.query.filter_by(id=shelf_id, user_id=user_id).first_or_404()
     
-    if Bottle.query.filter_by(shelf_id=shelf_id, is_archived=False).count() > 0:
-        flash("Impossible de supprimer l'étagère, elle contient encore des bouteilles.", "danger")
+    # Vérifie si des bouteilles ACTIVES sont sur cette étagère
+    active_bottles_on_shelf_count = Bottle.query.filter_by(
+        shelf_id=shelf_id, 
+        is_archived=False
+    ).count()
+    
+    if active_bottles_on_shelf_count > 0:
+        flash(f"Impossible de supprimer l'étagère '{shelf.name}'. Elle contient encore {active_bottles_on_shelf_count} bouteille(s) active(s). Déplacez-les ou archivez-les d'abord.", 'danger')
         return redirect(url_for('dashboard'))
-    
-    db.session.delete(shelf)
-    db.session.commit()
-    flash(f"L'étagère '{shelf.name}' a été supprimée.", "success")
+        
+    try:
+        # Si la seule chose liée est l'historique (bouteilles archivées), la suppression est permise.
+        db.session.delete(shelf)
+        db.session.commit()
+        flash(f"L'étagère '{shelf.name}' a été supprimée.", 'success')
+    except Exception as e:
+        db.session.rollback()
+        flash("Une erreur s'est produite lors de la suppression de l'étagère.", 'danger')
+        
     return redirect(url_for('dashboard'))
 
 # --- Route AJOUTER BOUTEILLE (add_bottle) ---
@@ -301,19 +326,42 @@ def add_bottle(source_bottle_id):
             personal_rating = request.form.get('personal_rating')
             personal_comment = request.form.get('personal_comment')
 
-            image_url = '' 
+            # --- DÉBUT DE LA GESTION D'IMAGE CORRIGÉE ---
+            image_url = ''
+            
             if 'image_file' in request.files:
                 file = request.files['image_file']
-                if file.filename != '' and allowed_file(file.filename):
-                    filename = secure_filename(f"{user_id}_{os.path.basename(file.filename)}")
-                    save_path = os.path.join(app.config['UPLOAD_FOLDER'], filename)
-                    file.save(save_path)
-                    image_url = url_for('static', filename=f'uploads/{filename}')
                 
+                if file.filename != '' and allowed_file(file.filename):
+                    # 1. Utilisation du UUID pour un nom de fichier unique et sécurisé
+                    filename_base = secure_filename(os.path.basename(file.filename))
+                    unique_filename = str(uuid.uuid4()) + '_' + filename_base
+                    
+                    # 2. Chemin de sauvegarde correct
+                    save_path = os.path.join(current_app.root_path, app.config['UPLOAD_FOLDER'], unique_filename)
+                    file.save(save_path)
+                    
+                    # 3. Définition de l'URL publique Flask (pour la base de données)
+                    image_url = url_for('static', filename='uploads/' + unique_filename)
+                
+                # --- Ancien code laissé en place si la nouvelle méthode échoue (ne devrait pas arriver) ---
+                elif file.filename != '' and allowed_file(file.filename):
+                    # Vôtre ancienne méthode
+                    filename_old = secure_filename(f"{user_id}_{os.path.basename(file.filename)}")
+                    save_path_old = os.path.join(app.config['UPLOAD_FOLDER'], filename_old)
+                    # NOTE : Le path peut ne pas être absolu ici, ce qui peut causer des problèmes dans certains environnements
+                    file.save(save_path_old) 
+                    image_url = url_for('static', filename=f'uploads/{filename_old}')
+                # --- FIN de l'ancien code ---
+
+            # Si aucune nouvelle image, utilise l'image existante si en mode duplication
             if not image_url and source_bottle and source_bottle.image_url:
                 image_url = source_bottle.image_url
+            # Sinon, utilise l'image par défaut (placeholder)
             elif not image_url:
                 image_url = f"https://placehold.co/100x150/9333EA/ffffff?text={name.split()[0]}"
+            
+            # --- FIN DE LA GESTION D'IMAGE CORRIGÉE ---
             
             shelf = Shelf.query.get(shelf_id)
             if not shelf:
@@ -330,7 +378,7 @@ def add_bottle(source_bottle_id):
             new_bottle = Bottle(
                 domain=domain, name=name, wine_type=wine_type, vintage=vintage,
                 region=region, shelf_id=shelf_id, quantity=quantity, price=price,
-                image_url=image_url, user_id=user_id,
+                image_url=image_url, user_id=user_id, # <-- image_url est définie ici
                 personal_rating=int(personal_rating) if personal_rating else None,
                 personal_comment=personal_comment,
                 is_archived=False
@@ -344,42 +392,127 @@ def add_bottle(source_bottle_id):
             return render_template('add_bottle.html', shelves=shelves, source_bottle=source_bottle)
 
     return render_template('add_bottle.html', shelves=shelves, source_bottle=source_bottle)
+# Dans app.py, modifiez la route remove_bottle
 
 @app.route('/remove_bottle/<int:bottle_id>', methods=['GET', 'POST'])
 @login_required
 def remove_bottle(bottle_id):
-    bottle = Bottle.query.filter_by(id=bottle_id, user_id=session['user_id'], is_archived=False).first_or_404()
-    
+    user_id = session['user_id']
+    bottle_repr = Bottle.query.filter_by(id=bottle_id, user_id=user_id).first_or_404()
+
+    # --- 1. Calculer la quantité totale du lot (GET et POST) ---
+    # Détermine la quantité totale actuelle de ce vin (Domaine/Nom/Millésime) sur cette étagère
+    lot_quantity = db.session.query(func.sum(Bottle.quantity)).filter(
+        Bottle.user_id == user_id,
+        Bottle.is_archived == False,
+        Bottle.domain == bottle_repr.domain,
+        Bottle.name == bottle_repr.name,
+        Bottle.vintage == bottle_repr.vintage,
+        Bottle.shelf_id == bottle_repr.shelf_id
+    ).scalar() or 0
+
+    if lot_quantity == 0:
+        # Empêche l'accès au formulaire si le lot est déjà vide (ne devrait pas arriver si le dashboard est correct)
+        flash("Ce lot de bouteilles n'a plus de stock actif.", "warning")
+        return redirect(url_for('dashboard'))
+
     if request.method == 'POST':
+        # --- 2. GESTION DU POST (Archivage / Suppression) ---
+        
+        # Récupération des données du formulaire
         quantity_to_remove = int(request.form.get('quantity', 1))
         action = request.form.get('action')
         rating = request.form.get('rating')
         comment = request.form.get('comment')
-
-        if quantity_to_remove > bottle.quantity:
-              flash("La quantité à retirer dépasse la quantité en cave.", "danger")
-              return redirect(url_for('remove_bottle', bottle_id=bottle_id))
         
-        if quantity_to_remove == bottle.quantity:
+        # Validation de la quantité
+        if quantity_to_remove <= 0 or quantity_to_remove > lot_quantity:
+            flash(f"La quantité à retirer ({quantity_to_remove}) doit être entre 1 et {lot_quantity}.", 'danger')
+            return redirect(url_for('remove_bottle', bottle_id=bottle_id))
+
+        try:
+            # Récupérer les bouteilles qui composent ce lot (une par une)
+            bottles_in_lot = Bottle.query.filter_by(
+                user_id=user_id,
+                is_archived=False,
+                domain=bottle_repr.domain,
+                name=bottle_repr.name,
+                vintage=bottle_repr.vintage,
+                shelf_id=bottle_repr.shelf_id
+            ).order_by(Bottle.id).all()
+            
+            bottles_removed_count = 0
+            
+            # Traiter l'archivage/suppression bouteille par bouteille
+            for bottle in bottles_in_lot:
+                if bottles_removed_count >= quantity_to_remove:
+                    break
+                
+                # Nombre de bouteilles à retirer de cette entrée de BD
+                qty_to_process = min(bottle.quantity, quantity_to_remove - bottles_removed_count)
+
+                if action == 'archive':
+                    # Si on archive: Créer une entrée d'archive et réduire l'inventaire actif
+                    
+                    # Crée une entrée archivée
+                    new_archived_bottle = Bottle(
+                        user_id=user_id,
+                        domain=bottle.domain,
+                        name=bottle.name,
+                        wine_type=bottle.wine_type,
+                        vintage=bottle.vintage,
+                        region=bottle.region,
+                        shelf_id=bottle.shelf_id,
+                        price=bottle.price,
+                        image_url=bottle.image_url,
+                        quantity=qty_to_process,
+                        is_archived=True, # MARQUÉ COMME ARCHIVÉ
+                        personal_rating=int(rating) if rating else None,
+                        personal_comment=comment
+                    )
+                    db.session.add(new_archived_bottle)
+
+                elif action == 'delete':
+                    # Si on supprime, on ne fait rien avec les données (elles disparaissent)
+                    pass
+                
+                # Mettre à jour la bouteille active (inventaire)
+                bottle.quantity -= qty_to_process
+                bottles_removed_count += qty_to_process
+
+                # Si la quantité active atteint zéro, marquer l'entrée comme supprimée
+                # Note: On garde l'entrée 'bottle_repr' active même si sa quantité est 0. 
+                # Le dashboard gère l'affichage par la somme des quantités.
+            
+            # Supprimer les entrées d'inventaire dont la quantité atteint zéro
+            Bottle.query.filter_by(user_id=user_id, 
+                                   is_archived=False, 
+                                   domain=bottle_repr.domain, 
+                                   name=bottle_repr.name, 
+                                   vintage=bottle_repr.vintage, 
+                                   shelf_id=bottle_repr.shelf_id, 
+                                   quantity=0).delete(synchronize_session='fetch')
+
+
+            db.session.commit()
+            
             if action == 'archive':
-                bottle.is_archived = True
-                bottle.personal_rating = int(rating) if rating else None
-                bottle.personal_comment = comment
-                bottle.quantity = 0 
-                flash(f"{bottle.domain} {bottle.name} (Millésime {bottle.vintage}) archivé(e).", "success")
-            elif action == 'delete':
-                db.session.delete(bottle)
-                flash(f"{bottle.domain} {bottle.name} (Millésime {bottle.vintage}) supprimé(e) définitivement.", "success")
-        else:
-            bottle.quantity -= quantity_to_remove
-            flash(f"{quantity_to_remove} bouteille(s) de {bottle.name} retirée(s). {bottle.quantity} restante(s).", "success")
+                flash(f"{quantity_to_remove} bouteille(s) archivée(s) avec succès (disponible dans l'Archive).", 'success')
+            else:
+                flash(f"{quantity_to_remove} bouteille(s) supprimée(s) définitivement.", 'success')
 
-        db.session.commit()
-        return redirect(url_for('dashboard'))
+            return redirect(url_for('dashboard'))
 
-    return render_template('remove_bottle.html', bottle=bottle)
-# Dans app.py, ajoutez cette nouvelle route après les autres routes existantes :
+        except Exception as e:
+            db.session.rollback()
+            flash(f"Une erreur s'est produite lors du retrait : {e}", 'danger')
+            return redirect(url_for('remove_bottle', bottle_id=bottle_id))
 
+    # --- 3. GESTION DU GET (Affichage du formulaire) ---
+    # Passer la quantité totale du lot au template
+    return render_template('remove_bottle.html', 
+                           bottle=bottle_repr, 
+                           lot_quantity=lot_quantity)
 @app.route('/archive')
 @login_required
 def archive():
@@ -446,6 +579,82 @@ def archive():
                            total_archived=total_archived,
                            bottle_stats=bottle_stats,
                            user=user)
+
+# Dans app.py, ajoutez les imports nécessaires en haut du fichier si non présents
+from sqlalchemy import func
+from werkzeug.utils import secure_filename
+import os
+import uuid # Pour générer des noms de fichiers uniques
+
+# ... (votre code existant) ...
+
+@app.route('/unarchive_lot', methods=['POST'])
+@login_required
+def unarchive_lot():
+    """Remet un lot complet de bouteilles de l'archive dans l'inventaire actif."""
+    user_id = session['user_id']
+    # Les données sont envoyées via un formulaire POST caché
+    domain = request.form.get('domain')
+    name = request.form.get('name')
+    vintage = request.form.get('vintage', type=int)
+
+    if not all([domain, name, vintage]):
+        flash("Informations de lot incomplètes pour la restauration.", 'danger')
+        return redirect(url_for('archive'))
+
+    try:
+        # Met à jour TOUTES les bouteilles archivées correspondant au lot
+        Bottle.query.filter_by(
+            user_id=user_id,
+            domain=domain,
+            name=name,
+            vintage=vintage,
+            is_archived=True
+        ).update({Bottle.is_archived: False}, synchronize_session='fetch')
+        
+        db.session.commit()
+        flash(f"Le lot '{domain} {name} {vintage}' a été restauré dans votre inventaire actif.", 'success')
+    except Exception as e:
+        db.session.rollback()
+        flash(f"Erreur lors de la restauration du lot : {e}", 'danger')
+
+    return redirect(url_for('archive'))
+
+
+@app.route('/delete_archived_lot', methods=['POST'])
+@login_required
+def delete_archived_lot():
+    """Supprime définitivement un lot complet de bouteilles de l'archive."""
+    user_id = session['user_id']
+    # Les données sont envoyées via un formulaire POST caché
+    domain = request.form.get('domain')
+    name = request.form.get('name')
+    vintage = request.form.get('vintage', type=int)
+    total_quantity = request.form.get('total_quantity') # Utilisé uniquement pour le message de confirmation
+
+    if not all([domain, name, vintage]):
+        flash("Informations de lot incomplètes pour la suppression définitive.", 'danger')
+        return redirect(url_for('archive'))
+
+    try:
+        # Supprime DÉFINITIVEMENT TOUTES les bouteilles archivées correspondant au lot
+        deleted_count = Bottle.query.filter_by(
+            user_id=user_id,
+            domain=domain,
+            name=name,
+            vintage=vintage,
+            is_archived=True
+        ).delete(synchronize_session='fetch')
+        
+        db.session.commit()
+        flash(f"{deleted_count} bouteille(s) du lot '{domain} {name} {vintage}' ont été SUPPRIMÉES DÉFINITIVEMENT de l'archive.", 'success')
+    except Exception as e:
+        db.session.rollback()
+        flash(f"Erreur lors de la suppression définitive du lot : {e}", 'danger')
+
+    return redirect(url_for('archive'))
+
+
 
 # N'oubliez pas d'ajouter l'importation de func au début de app.py si ce n'est pas déjà fait:
 # from sqlalchemy import func

@@ -1,74 +1,113 @@
 {% extends "base.html" %}
 
 {% block content %}
-    <h1 style="color: #6C757D;">Mon Archive des Bouteilles 🍾</h1>
-    <p><a href="{{ url_for('dashboard') }}" style="text-decoration: none; color: #4A90E2; font-weight: bold;">← Retour au Tableau de Bord</a></p>
+    <h1 style="color: #6C757D;">Mon Archive des Bouteilles 🍾</h1>
+    <p><a href="{{ url_for('dashboard') }}" style="text-decoration: none; color: #4A90E2; font-weight: bold;">← Retour au Tableau de Bord</a></p>
 
-    <p style="font-size: 1.1em;">Nombre total de bouteilles archivées (consommées/vendues) : <strong>{{ total_archived }}</strong></p>
+    <p style="font-size: 1.1em;">Nombre total de bouteilles archivées (consommées/vendues) : <strong>{{ total_archived }}</strong></p>
 
-    ---
+    ---
 
-    <h2>Historique des Vins</h2>
-    
-    {% if not grouped_archived_bottles %}
-        <p>Aucune bouteille n'a été archivée pour l'instant.</p>
-    {% endif %}
+    <h2>Historique des Vins</h2>
+    
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div style="padding: 10px; margin-bottom: 10px; border: 1px solid; 
+                    {% if category == 'success' %} background-color: #d4edda; border-color: #c3e6cb; color: #155724; 
+                    {% elif category == 'danger' %} background-color: #f8d7da; border-color: #f5c6cb; color: #721c24;
+                    {% elif category == 'warning' %} background-color: #fff3cd; border-color: #ffeeba; color: #856404;
+                    {% else %} background-color: #e2e3e5; border-color: #d6d8db; color: #383d41; {% endif %}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
 
-    <div style="display: flex; flex-wrap: wrap; gap: 25px;">
-        {% for lot in grouped_archived_bottles %}
-        
-        {% set key = lot.domain + "-" + lot.name + "-" + lot.vintage|string %}
-        {% set stats = bottle_stats.get(key) %}
-        
-        <div style="border: 1px solid #ddd; padding: 15px; width: 230px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); border-radius: 8px; background-color: #f7f7f7;">
+    {% if not grouped_archived_bottles %}
+        <p>Aucune bouteille n'a été archivée pour l'instant.</p>
+    {% endif %}
+
+    <div style="display: flex; flex-wrap: wrap; gap: 25px;">
+        {% for lot in grouped_archived_bottles %}
+        
+        {% set key = lot.domain + "-" + lot.name + "-" + lot.vintage|string %}
+        {% set stats = bottle_stats.get(key) %}
+        
+        <div style="border: 1px solid #ddd; padding: 15px; width: 230px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); border-radius: 8px; background-color: #f7f7f7;">
+            
+            <img src="{{ lot.representative_image_url }}" alt="{{ lot.name }}" style="width: 100%; height: auto; margin-bottom: 10px; border-radius: 4px; filter: grayscale(50%);">
+            
+            <h3 style="margin: 5px 0 10px; color: #6C757D; font-size: 1.3em;">
+                {{ lot.name }}
+            </h3>
+            
+            <p style="margin: 0; font-size: 0.9em;"><strong>Domaine:</strong> {{ lot.domain }}</p>
+            <p style="margin: 0; font-size: 0.9em;"><strong>Millésime:</strong> {{ lot.vintage }}</p>
+            <p style="margin: 0 0 10px;"><strong>Région:</strong> {{ lot.region }}</p>
+            
+            <div style="background-color: #E0E0E0; padding: 8px; border-radius: 4px; margin-bottom: 10px;">
+                <p style="margin: 0; color: #333; font-size: 1.1em;">
+                    Quantité Totale Archivée: <strong>{{ lot.total_quantity }}</strong>
+                </p>
+                {% if lot.last_rating %}
+                    <p style="margin: 5px 0 0; color: #4A90E2; font-size: 0.9em;">
+                        Votre dernière note : <strong>{{ lot.last_rating }}/10</strong>
+                    </p>
+                {% endif %}
+            </div>
+            
+            <hr style="border: 0; border-top: 1px solid #ccc; margin: 10px 0;">
+            {% if stats and stats.avg_rating %}
+                <p style="color: purple; margin: 0; font-size: 0.9em;">
+                    ⭐ Note Moyenne (Communauté) : 
+                    <strong>{{ stats.avg_rating }}/10</strong> 
+                </p>
+            {% else %}
+                <p style="color: gray; margin: 0; font-size: 0.9em;">Aucune note communautaire.</p>
+            {% endif %}
+
+            {% if stats and stats.comments %}
+                <details style="margin-top: 5px; font-size: 0.9em;">
+                    <summary style="cursor: pointer; color: #555;">Voir {{ stats.comments|length }} Commentaire(s)</summary>
+                    <ul style="list-style-type: none; padding-left: 10px; margin-top: 5px;">
+                        {% for comment, username in stats.comments %}
+                            {% if comment %}
+                                <li style="font-size: 0.8em; margin-bottom: 3px; color: #666;">
+                                    "{{ comment }}" (par {{ username }})
+                                </li>
+                            {% endif %}
+                        {% endfor %}
+                    </ul>
+                </details>
+            {% endif %}
             
-            <img src="{{ lot.representative_image_url }}" alt="{{ lot.name }}" style="width: 100%; height: auto; margin-bottom: 10px; border-radius: 4px; filter: grayscale(50%);">
-            
-            <h3 style="margin: 5px 0 10px; color: #6C757D; font-size: 1.3em;">
-                {{ lot.name }}
-            </h3>
-            
-            <p style="margin: 0; font-size: 0.9em;"><strong>Domaine:</strong> {{ lot.domain }}</p>
-            <p style="margin: 0; font-size: 0.9em;"><strong>Millésime:</strong> {{ lot.vintage }}</p>
-            <p style="margin: 0 0 10px;"><strong>Région:</strong> {{ lot.region }}</p>
-            
-            <div style="background-color: #E0E0E0; padding: 8px; border-radius: 4px; margin-bottom: 10px;">
-                <p style="margin: 0; color: #333; font-size: 1.1em;">
-                    Quantité Totale Archivée: <strong>{{ lot.total_quantity }}</strong>
-                </p>
-                {% if lot.last_rating %}
-                    <p style="margin: 5px 0 0; color: #4A90E2; font-size: 0.9em;">
-                        Votre dernière note : <strong>{{ lot.last_rating }}/10</strong>
-                    </p>
-                {% endif %}
+            <div style="margin-top: 20px; display: flex; flex-direction: column; gap: 8px;">
+
+                <form method="POST" action="{{ url_for('unarchive_lot') }}" style="display: inline;">
+                    <input type="hidden" name="domain" value="{{ lot.domain }}">
+                    <input type="hidden" name="name" value="{{ lot.name }}">
+                    <input type="hidden" name="vintage" value="{{ lot.vintage }}">
+                    <button type="submit" style="width: 100%; padding: 8px; background-color: #28A745; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 0.9em; font-weight: bold;">
+                        Restaurer au Lot d'Origine
+                    </button>
+                </form>
+
+                <form method="POST" action="{{ url_for('delete_archived_lot') }}" 
+                      onsubmit="return confirm('Êtes-vous sûr de vouloir SUPPRIMER DÉFINITIVEMENT ce lot de {{ lot.total_quantity }} bouteille(s) ? Cette action est irréversible.');" 
+                      style="display: inline;">
+                    <input type="hidden" name="domain" value="{{ lot.domain }}">
+                    <input type="hidden" name="name" value="{{ lot.name }}">
+                    <input type="hidden" name="vintage" value="{{ lot.vintage }}">
+                    <input type="hidden" name="total_quantity" value="{{ lot.total_quantity }}">
+                    <button type="submit" style="width: 100%; padding: 8px; background-color: #DC3545; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 0.9em; font-weight: bold;">
+                        Supprimer Définitivement
+                    </button>
+                </form>
+
             </div>
-            
-            <hr style="border: 0; border-top: 1px solid #ccc; margin: 10px 0;">
-            {% if stats and stats.avg_rating %}
-                <p style="color: purple; margin: 0; font-size: 0.9em;">
-                    ⭐ Note Moyenne (Communauté) : 
-                    <strong>{{ stats.avg_rating }}/10</strong> 
-                </p>
-            {% else %}
-                <p style="color: gray; margin: 0; font-size: 0.9em;">Aucune note communautaire.</p>
-            {% endif %}
-
-            {% if stats and stats.comments %}
-                <details style="margin-top: 5px; font-size: 0.9em;">
-                    <summary style="cursor: pointer; color: #555;">Voir {{ stats.comments|length }} Commentaire(s)</summary>
-                    <ul style="list-style-type: none; padding-left: 10px; margin-top: 5px;">
-                        {% for comment, username in stats.comments %}
-                            {% if comment %}
-                                <li style="font-size: 0.8em; margin-bottom: 3px; color: #666;">
-                                    "{{ comment }}" (par {{ username }})
-                                </li>
-                            {% endif %}
-                        {% endfor %}
-                    </ul>
-                </details>
-            {% endif %}
         </div>
-        {% endfor %}
-    </div>
-
+        {% endfor %}
+    </div>
+    
 {% endblock %}

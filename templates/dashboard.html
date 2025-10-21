@@ -50,11 +50,12 @@
             
             <form action="{{ url_for('delete_shelf', shelf_id=shelf.id) }}" method="POST" 
                   onsubmit="return confirm('ATTENTION : Êtes-vous sûr de vouloir supprimer cette étagère ? Elle doit être VIDE.');" 
-                  style="display: inline;">
+                  style="display: inline-block;">
                 <button type="submit" style="color: red; border: 1px solid red; 
                                              background: none; padding: 5px 10px; 
                                              cursor: pointer; margin-left: 10px; 
-                                             flex-shrink: 0; border-radius: 3px;">
+                                             flex-shrink: 0; border-radius: 3px; 
+                                             pointer-events: auto;">
                     Supprimer
                 </button>
             </form>
@@ -132,11 +133,9 @@
             </div>
             <div style="margin-top: 10px; margin-bottom: 20px;">
              <a href="{{ url_for('archive') }}" style="text-decoration: none; padding: 10px 15px; border: 1px solid #6C757D; background-color: #F0F0F0; color: #6C757D; font-weight: bold; border-radius: 5px;">
-                  
-              🗄️ Voir l'Archive ({{ total_bottles - total_bottles }} consommées/vendues)
-                
-                </a>
-           </div>
+               🗄️Archive ({{ total_archived }})
+             </a>
+            </div>
 
     ---
         </div>

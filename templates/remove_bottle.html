@@ -1,39 +1,75 @@
 {% extends "base.html" %}
 
 {% block content %}
-    <h1>Retirer une bouteille</h1>
-    <h2>{{ bottle.domain }} {{ bottle.name }} (Millésime {{ bottle.vintage }})</h2>
+    <h1 style="color: #FFC107;">Retirer ou Archiver une bouteille</h1>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div style="padding: 10px; margin-bottom: 10px; border: 1px solid; 
+                    {% if category == 'success' %} background-color: #d4edda; border-color: #c3e6cb; color: #155724; 
+                    {% elif category == 'danger' %} background-color: #f8d7da; border-color: #f5c6cb; color: #721c24;
+                    {% elif category == 'warning' %} background-color: #fff3cd; border-color: #ffeeba; color: #856404;
+                    {% else %} background-color: #e2e3e5; border-color: #d6d8db; color: #383d41; {% endif %}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
 
-    <p>Quantité actuelle dans votre cave : <strong>{{ bottle.quantity }}</strong></p>
+    <h2 style="color: #333;">{{ bottle.domain }} {{ bottle.name }} (Millésime {{ bottle.vintage }})</h2>
+
+    <p style="font-size: 1.1em; color: darkred;">
+        Quantité totale disponible dans ce lot sur l'étagère : <strong>{{ lot_quantity }}</strong>
+    </p>
     
-    <form method="POST" action="{{ url_for('remove_bottle', bottle_id=bottle.id) }}">
+    <form method="POST" action="{{ url_for('remove_bottle', bottle_id=bottle.id) }}" style="padding: 20px; border: 1px solid #ddd; border-radius: 5px; background-color: #f9f9f9;">
         
         <div style="margin-bottom: 15px;">
-            <label for="quantity" style="display: block; margin-bottom: 5px;">Quantité à retirer :</label>
-            <input type="number" id="quantity" name="quantity" value="1" min="1" max="{{ bottle.quantity }}" required style="padding: 8px; border: 1px solid #ccc;">
+            <label for="quantity" style="display: block; margin-bottom: 5px; font-weight: bold;">
+                Quantité à retirer :
+            </label>
+            <input type="number" 
+                   id="quantity" 
+                   name="quantity" 
+                   value="1" 
+                   min="1" 
+                   max="{{ lot_quantity }}" 
+                   required 
+                   style="padding: 8px; border: 1px solid #ccc; width: 100px;">
         </div>
 
         <div style="margin-bottom: 15px;">
-            <label style="display: block; margin-bottom: 5px;">Action :</label>
-            <div>
+            <label style="display: block; margin-bottom: 5px; font-weight: bold;">Action :</label>
+            <div style="border: 1px solid #ccc; padding: 10px; border-radius: 4px; background-color: white;">
                 <input type="radio" id="archive" name="action" value="archive" checked required>
-                <label for="archive">Archiver / Boire (Enregistre les commentaires)</label><br>
+                <label for="archive" style="font-weight: normal; color: green;">Archiver / Boire (Enregistre les notes/commentaires)</label><br>
                 <input type="radio" id="delete" name="action" value="delete" required>
-                <label for="delete">Supprimer définitivement (Sans commentaire)</label>
+                <label for="delete" style="font-weight: normal; color: red;">Supprimer définitivement (Retrait du stock sans historique)</label>
             </div>
         </div>
 
         <div style="margin-bottom: 15px;">
-            <label for="rating" style="display: block; margin-bottom: 5px;">Note personnelle (/20) :</label>
+            <label for="rating" style="display: block; margin-bottom: 5px; font-weight: bold;">
+                Note personnelle (/20) :
+            </label>
             <input type="number" id="rating" name="rating" min="0" max="20" style="padding: 8px; border: 1px solid #ccc;">
+            <p style="font-size: 0.8em; color: #666; margin: 5px 0 0;">(Sera enregistré dans l'archive si l'action est "Archiver")</p>
         </div>
         
         <div style="margin-bottom: 15px;">
-            <label for="comment" style="display: block; margin-bottom: 5px;">Commentaire (Archivage) :</label>
-            <textarea id="comment" name="comment" rows="3" style="width: 100%; padding: 8px; border: 1px solid #ccc;"></textarea>
+            <label for="comment" style="display: block; margin-bottom: 5px; font-weight: bold;">
+                Commentaire :
+            </label>
+            <textarea id="comment" name="comment" rows="3" style="width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px;"></textarea>
         </div>
 
-        <button type="submit" style="padding: 10px 15px; background-color: orange; color: white; border: none; cursor: pointer;">Confirmer le retrait</button>
-        <a href="{{ url_for('dashboard') }}" style="padding: 10px 15px; background-color: grey; color: white; border: none; text-decoration: none;">Annuler</a>
+        <div style="display: flex; gap: 10px; margin-top: 20px;">
+            <button type="submit" style="padding: 10px 15px; background-color: orange; color: white; border: none; cursor: pointer; border-radius: 4px; font-weight: bold;">
+                Confirmer le retrait
+            </button>
+            <a href="{{ url_for('dashboard') }}" style="padding: 10px 15px; background-color: #6C757D; color: white; border: none; text-decoration: none; border-radius: 4px;">
+                Annuler
+            </a>
+        </div>
     </form>
 {% endblock %}
